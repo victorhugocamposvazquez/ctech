@@ -145,7 +145,7 @@ export function WalletNotificationProvider({ children }: { children: ReactNode }
   }, [address]);
 
   useEffect(() => {
-    const handler = () => void refresh();
+    const handler = () => void refresh({ scan: true });
     window.addEventListener("wallet-transfer-received", handler);
     return () => window.removeEventListener("wallet-transfer-received", handler);
   }, [refresh]);

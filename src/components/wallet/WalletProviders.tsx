@@ -9,6 +9,7 @@ import { WalletThemeProvider } from "@/contexts/WalletThemeContext";
 import { wagmiConfig } from "@/lib/wallet/config";
 import { WalletAuthGate } from "@/components/wallet/WalletAuthGate";
 import { AutoLockGuard } from "@/components/wallet/AutoLockGuard";
+import { WalletAppOpenRefresh } from "@/components/wallet/WalletAppOpenRefresh";
 import { WalletPortfolioWarmup } from "@/components/wallet/WalletPortfolioWarmup";
 import { WalletServiceWorkerRegister } from "@/components/wallet/WalletServiceWorkerRegister";
 import { PwaStorageSync } from "@/components/wallet/PwaStorageSync";
@@ -26,8 +27,10 @@ export function WalletProviders({
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30_000,
-            refetchInterval: 30_000,
+            staleTime: Number.POSITIVE_INFINITY,
+            refetchOnMount: false,
+            refetchOnWindowFocus: false,
+            refetchInterval: false,
           },
         },
       })
@@ -42,6 +45,7 @@ export function WalletProviders({
               <WalletServiceWorkerRegister />
               <PwaUpdateBanner />
               <WalletAuthGate>
+                <WalletAppOpenRefresh />
                 <PwaStorageSync />
                 <AutoLockGuard />
                 <WalletPortfolioWarmup />

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import {
   migrateFromBrowserBridge,
   pushWalletSnapshot,
-  scheduleWalletSnapshotPush,
   shouldUseStorageBridge,
   WALLET_SYNC_APPLIED_EVENT,
 } from "@/lib/wallet/pwa-sync";
@@ -43,17 +42,11 @@ export function PwaStorageSync() {
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", onHide);
 
-    // Re-push periódico en Safari por si el usuario va a instalar
-    const interval = window.setInterval(() => {
-      if (!isStandalonePwa()) scheduleWalletSnapshotPush();
-    }, 30_000);
-
     return () => {
       cancelled = true;
       window.removeEventListener(WALLET_SYNC_APPLIED_EVENT, onSyncApplied);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", onHide);
-      clearInterval(interval);
     };
   }, []);
 

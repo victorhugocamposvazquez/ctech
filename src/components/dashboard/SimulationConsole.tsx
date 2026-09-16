@@ -237,8 +237,6 @@ export default function SimulationConsole() {
     "all"
   );
   const [positionsLimit, setPositionsLimit] = useState("50");
-  const [autoRefresh, setAutoRefresh] = useState(false);
-
   const [loadingBootstrap, setLoadingBootstrap] = useState(false);
   const [loadingCycle, setLoadingCycle] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
@@ -271,14 +269,6 @@ export default function SimulationConsole() {
       // silencioso
     }
   }
-
-  useEffect(() => {
-    if (!autoRefresh) return;
-    const id = window.setInterval(() => {
-      void refreshAll();
-    }, 30_000);
-    return () => window.clearInterval(id);
-  }, [autoRefresh, positionsStatus, positionsLimit]);
 
   async function refreshAll() {
     setLoadingData(true);
@@ -622,14 +612,6 @@ export default function SimulationConsole() {
               onChange={(e) => setRunFirstCycle(e.target.checked)}
             />
             Ejecutar primer ciclo en bootstrap
-          </label>
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={autoRefresh}
-              onChange={(e) => setAutoRefresh(e.target.checked)}
-            />
-            Auto-refresh cada 30s
           </label>
         </div>
 

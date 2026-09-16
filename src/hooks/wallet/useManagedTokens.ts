@@ -10,11 +10,17 @@ async function fetchManagedTokens(): Promise<WalletTokenConfig[]> {
   return json.tokens ?? [];
 }
 
+const openQueryOptions = {
+  staleTime: Number.POSITIVE_INFINITY,
+  refetchOnMount: false as const,
+  refetchOnWindowFocus: false as const,
+  refetchInterval: false as const,
+};
+
 export function useManagedTokens() {
   return useQuery({
     queryKey: ["wallet-managed-tokens"],
     queryFn: fetchManagedTokens,
-    staleTime: 60_000,
-    refetchInterval: 120_000,
+    ...openQueryOptions,
   });
 }

@@ -5,8 +5,7 @@ export async function middleware(request: NextRequest) {
   return await updateSession(request);
 }
 
+/** Solo rutas que necesitan sesión Supabase (auth dashboard). */
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|wallet-sw.js|workbox-.*|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
+  matcher: ["/dashboard/:path*", "/login", "/signup"],
 };

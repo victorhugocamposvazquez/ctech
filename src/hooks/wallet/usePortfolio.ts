@@ -10,8 +10,17 @@ import {
   type WalletToken,
   erc20BalanceAbi,
 } from "@/lib/wallet/tokens";
+import { useEffect } from "react";
+import { WALLET_APP_OPEN_EVENT } from "@/hooks/useAppOpenEffect";
 import { useManagedTokens } from "./useManagedTokens";
 import { useWalletSession } from "./useWalletSession";
+
+const openQueryOptions = {
+  staleTime: Number.POSITIVE_INFINITY,
+  refetchOnMount: false as const,
+  refetchOnWindowFocus: false as const,
+  refetchInterval: false as const,
+};
 
 type SimulatedCredits = {
   byTokenId: Record<string, string>;
@@ -104,16 +113,25 @@ export function usePortfolio() {
   const native = tokens.find((t) => t.isNative);
   const erc20s = tokens.filter((t) => t.address);
 
-  const { data: externalNative, isLoading: extNativeLoading, isFetching: extNativeFetching } = useBalance({
+  const {
+    data: externalNative,
+    isLoading: extNativeLoading,
+    isFetching: extNativeFetching,
+    refetch: refetchExternalNative,
+  } = useBalance({
     address: mode === "external" ? walletAddress : undefined,
     query: {
       enabled: mode === "external" && !!walletAddress,
-      refetchOnMount: "always",
-      staleTime: 0,
+      ...openQueryOptions,
     },
   });
 
-  const { data: externalErc20, isLoading: extErc20Loading, isFetching: extErc20Fetching } = useReadContracts({
+  const {
+    data: externalErc20,
+    isLoading: extErc20Loading,
+    isFetching: extErc20Fetching,
+    refetch: refetchExternalErc20,
+  } = useReadContracts({
     contracts: erc20s.map((t) => ({
       address: t.address!,
       abi: erc20BalanceAbi,
@@ -122,10 +140,21 @@ export function usePortfolio() {
     })),
     query: {
       enabled: mode === "external" && !!walletAddress,
-      refetchOnMount: "always",
-      staleTime: 0,
+      ...openQueryOptions,
     },
   });
+
+  useEffect(() => {
+    if (mode !== "external" || !walletAddress) return;
+
+    const refetchExternal = () => {
+      void refetchExternalNative();
+      void refetchExternalErc20();
+    };
+
+    window.addEventListener(WALLET_APP_OPEN_EVENT, refetchExternal);
+    return () => window.removeEventListener(WALLET_APP_OPEN_EVENT, refetchExternal);
+  }, [mode, walletAddress, refetchExternalNative, refetchExternalErc20]);
 
   const {
     data: localData,
@@ -136,9 +165,7 @@ export function usePortfolio() {
     queryKey: ["local-balances", walletAddress, tokensKey],
     queryFn: () => fetchLocalBalances(walletAddress!, tokens),
     enabled: mode === "local" && !!walletAddress,
-    refetchInterval: 30_000,
-    refetchOnMount: "always",
-    staleTime: 0,
+    ...openQueryOptions,
     retry: 2,
     retryDelay: (attempt) => Math.min(1_000 * 2 ** attempt, 4_000),
     networkMode: "always",
@@ -152,9 +179,7 @@ export function usePortfolio() {
     queryKey: ["wallet-simulated-credits", walletAddress],
     queryFn: () => fetchSimulatedCredits(walletAddress!),
     enabled: !!walletAddress,
-    refetchInterval: 15_000,
-    refetchOnMount: "always",
-    staleTime: 0,
+    ...openQueryOptions,
     retry: 2,
     networkMode: "always",
   });
@@ -166,8 +191,7 @@ export function usePortfolio() {
   } = useQuery({
     queryKey: ["bnb-usd"],
     queryFn: fetchBnbUsd,
-    staleTime: 60_000,
-    refetchOnMount: "always",
+    ...openQueryOptions,
     retry: 2,
     networkMode: "always",
   });
@@ -188,8 +212,7 @@ export function usePortfolio() {
       return Object.fromEntries(entries);
     },
     enabled: pricedTokens.length > 0,
-    staleTime: 60_000,
-    refetchOnMount: "always",
+    ...openQueryOptions,
     retry: 1,
     networkMode: "always",
   });

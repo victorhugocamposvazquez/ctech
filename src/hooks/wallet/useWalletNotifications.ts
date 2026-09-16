@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAddress } from "viem";
 
@@ -15,9 +15,9 @@ export interface WalletNotification {
   created_at: string;
 }
 
-async function fetchNotifications(address: string) {
+async function fetchNotifications(address: string, scan: boolean) {
   const res = await fetch(
-    `/api/wallet/notifications?address=${encodeURIComponent(address)}&limit=30&scan=1`
+    `/api/wallet/notifications?address=${encodeURIComponent(address)}&limit=30&scan=${scan ? "1" : "0"}`
   );
   const json = await res.json();
   if (!res.ok) throw new Error(json.error ?? "Error al cargar notificaciones");
@@ -35,6 +35,13 @@ async function registerWallet(address: string) {
   });
 }
 
+const openQueryOptions = {
+  staleTime: Number.POSITIVE_INFINITY,
+  refetchOnMount: false as const,
+  refetchOnWindowFocus: false as const,
+  refetchInterval: false as const,
+};
+
 export function useWalletNotifications(address?: string | null) {
   const queryClient = useQueryClient();
   const normalized = address?.toLowerCase() ?? "";
@@ -44,11 +51,20 @@ export function useWalletNotifications(address?: string | null) {
     void registerWallet(address);
   }, [address]);
 
+  const refresh = useCallback(
+    async (opts?: { scan?: boolean }) => {
+      if (!normalized) return;
+      const data = await fetchNotifications(normalized, opts?.scan ?? false);
+      queryClient.setQueryData(["wallet-notifications", normalized], data);
+    },
+    [normalized, queryClient]
+  );
+
   const query = useQuery({
     queryKey: ["wallet-notifications", normalized],
-    queryFn: () => fetchNotifications(normalized),
+    queryFn: () => fetchNotifications(normalized, true),
     enabled: !!normalized && isAddress(normalized),
-    refetchInterval: 15_000,
+    ...openQueryOptions,
   });
 
   const markRead = useCallback(
@@ -59,11 +75,9 @@ export function useWalletNotifications(address?: string | null) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ address }),
       });
-      await queryClient.invalidateQueries({
-        queryKey: ["wallet-notifications", normalized],
-      });
+      await refresh();
     },
-    [address, normalized, queryClient]
+    [address, refresh]
   );
 
   const markAllRead = useCallback(async () => {
@@ -78,10 +92,7 @@ export function useWalletNotifications(address?: string | null) {
       isLoading: query.isLoading,
       markRead,
       markAllRead,
-      refresh: () =>
-        queryClient.invalidateQueries({
-          queryKey: ["wallet-notifications", normalized],
-        }),
+      refresh,
     }),
     [
       query.data?.notifications,
@@ -89,8 +100,7 @@ export function useWalletNotifications(address?: string | null) {
       query.isLoading,
       markRead,
       markAllRead,
-      queryClient,
-      normalized,
+      refresh,
     ]
   );
 }

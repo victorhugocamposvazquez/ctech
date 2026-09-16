@@ -179,12 +179,6 @@ export async function initPwaUpdateCheck(): Promise<void> {
   window.addEventListener("focus", onVisible);
 
   void runUpdateChecks();
-
-  window.setInterval(() => {
-    if (document.visibilityState === "visible") {
-      void runUpdateChecks();
-    }
-  }, 2 * 60 * 1000);
 }
 
 /** Recarga la app aplicando el service worker / assets más recientes. */
