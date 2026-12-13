@@ -23,6 +23,8 @@ type MockTxRow = {
 /**
  * Mock de saldo/movimientos para la wallet PWA cuando no hay Supabase
  * (o si se fuerza con NEXT_PUBLIC_WALLET_USE_MOCK=1).
+ *
+ * Se aplica a la wallet activa de la PWA (cualquiera que tengas importada/creada).
  */
 export function isWalletMockEnabled(): boolean {
   const forced = process.env.NEXT_PUBLIC_WALLET_USE_MOCK?.trim();
@@ -34,22 +36,7 @@ export function isWalletMockEnabled(): boolean {
   return !url || !anon;
 }
 
-export function getMockWalletAddress(): string | null {
-  const raw = (mockData as { walletAddress?: string }).walletAddress?.trim();
-  if (!raw || !isAddress(raw, { strict: false })) return null;
-  return raw.toLowerCase();
-}
-
-export function isMockWalletAddress(address: string): boolean {
-  const target = getMockWalletAddress();
-  if (!target) return true;
-  return address.trim().toLowerCase() === target;
-}
-
-export function getMockBalances(walletAddress?: string): SimulatedBalanceMaps {
-  const empty: SimulatedBalanceMaps = { byTokenId: {}, byContract: {} };
-  if (walletAddress && !isMockWalletAddress(walletAddress)) return empty;
-
+export function getMockBalances(_walletAddress?: string): SimulatedBalanceMaps {
   const byTokenId: Record<string, string> = {};
   const byContract: Record<string, string> = {};
 
@@ -78,7 +65,6 @@ export function getMockBalances(walletAddress?: string): SimulatedBalanceMaps {
 export function getMockTransactions(walletAddress: string): StoredTx[] {
   const address = walletAddress.trim().toLowerCase() as Address;
   if (!isAddress(address, { strict: false })) return [];
-  if (!isMockWalletAddress(address)) return [];
 
   const now = Date.now();
 

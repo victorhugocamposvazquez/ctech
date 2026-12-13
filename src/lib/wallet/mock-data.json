@@ -1,6 +1,6 @@
 {
-  "walletAddress": "0xE3339061Cf76a1749870ef0c7A5d02585657106a",
   "notes": {
+    "scope": "Se aplica a cualquier wallet activa de la PWA (local o externa) mientras el mock esté activo.",
     "ethTargetEur": 1000000,
     "ethPriceEurUsed": 1352.12,
     "ethAmount": "≈ €1.000.000 / 1352.12 ≈ 739.58 ETH"
