@@ -16,6 +16,9 @@ export function TxDetailSheet({
 
   if (!tx) return null;
 
+  const incoming = tx.direction === "in";
+  const counterparty = incoming ? tx.from : tx.to;
+
   const copy = async (label: string, value: string) => {
     await navigator.clipboard.writeText(value);
     setCopied(label);
@@ -32,15 +35,19 @@ export function TxDetailSheet({
           <div>
             <dt className="wallet-settings-label">{t.amount}</dt>
             <dd className="mt-1 font-semibold text-wallet-text">
-              − {tx.amount} {tx.symbol}
+              {incoming ? "+" : "−"} {tx.amount} {tx.symbol}
             </dd>
           </div>
           <div>
-            <dt className="wallet-settings-label">{t.toAddress}</dt>
-            <dd className="mt-1 break-all font-mono text-xs text-wallet-secondary">{tx.to}</dd>
+            <dt className="wallet-settings-label">
+              {incoming ? t.receivedFrom : t.toAddress}
+            </dt>
+            <dd className="mt-1 break-all font-mono text-xs text-wallet-secondary">
+              {counterparty}
+            </dd>
             <button
               type="button"
-              onClick={() => void copy("to", tx.to)}
+              onClick={() => void copy("to", counterparty)}
               className="mt-2 text-xs font-semibold text-wallet-accent"
             >
               {copied === "to" ? t.copied : t.copyAddress}
