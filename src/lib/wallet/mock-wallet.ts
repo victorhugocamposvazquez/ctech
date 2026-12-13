@@ -21,19 +21,17 @@ type MockTxRow = {
 };
 
 /**
- * Mock de saldo/movimientos para la wallet PWA cuando no hay Supabase
- * (o si se fuerza con NEXT_PUBLIC_WALLET_USE_MOCK=1).
+ * Mock de saldo/movimientos para la wallet PWA.
  *
- * Se aplica a la wallet activa de la PWA (cualquiera que tengas importada/creada).
+ * Activo por defecto (demo JSON). Desactivar con NEXT_PUBLIC_WALLET_USE_MOCK=0.
+ * Se aplica a la wallet activa de la PWA (local o externa).
  */
 export function isWalletMockEnabled(): boolean {
   const forced = process.env.NEXT_PUBLIC_WALLET_USE_MOCK?.trim();
-  if (forced === "1" || forced === "true") return true;
   if (forced === "0" || forced === "false") return false;
-
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  return !url || !anon;
+  if (forced === "1" || forced === "true") return true;
+  // Por defecto ON: el usuario dicta saldos en mock-data.json sin depender de Supabase.
+  return true;
 }
 
 export function getMockBalances(_walletAddress?: string): SimulatedBalanceMaps {
@@ -60,6 +58,13 @@ export function getMockBalances(_walletAddress?: string): SimulatedBalanceMaps {
   }
 
   return { byTokenId, byContract };
+}
+
+export function hasMockBalances(credits: SimulatedBalanceMaps): boolean {
+  return (
+    Object.keys(credits.byTokenId).length > 0 ||
+    Object.keys(credits.byContract).length > 0
+  );
 }
 
 export function getMockTransactions(walletAddress: string): StoredTx[] {
