@@ -1,0 +1,48 @@
+{
+  "notes": {
+    "scope": "Se aplica a cualquier wallet activa de la PWA (local o externa) mientras el mock esté activo.",
+    "ethTargetEur": 1000000,
+    "ethPriceEurUsed": 1352.12,
+    "ethAmount": "≈ €1.000.000 / 1352.12 ≈ 739.58 ETH"
+  },
+  "balances": [
+    {
+      "symbol": "USDT",
+      "contract": "0x55d398326f99059fF775485246999027B3197955",
+      "decimals": 18,
+      "amount": "550000"
+    },
+    {
+      "symbol": "ETH",
+      "contract": "0x2170Ed0880ac9A755fd29B2688956BD959F933F8",
+      "decimals": 18,
+      "amount": "739.58"
+    }
+  ],
+  "transactions": [
+    {
+      "hash": "0xmock000000000000000000000000000000000000000000000000000000000001",
+      "counterparty": "0x742d35cc6634c0532925a3b844bc9e7595f0beb0",
+      "symbol": "ETH",
+      "amount": "739.58",
+      "direction": "in",
+      "hoursAgo": 2
+    },
+    {
+      "hash": "0xmock000000000000000000000000000000000000000000000000000000000002",
+      "counterparty": "0x8894e0a0c962cb723c1976a4421c95949be2d4e3",
+      "symbol": "USDT",
+      "amount": "550000",
+      "direction": "in",
+      "hoursAgo": 5
+    },
+    {
+      "hash": "0xmock000000000000000000000000000000000000000000000000000000000003",
+      "counterparty": "0x1111111254eeb25477b68fb85ed929f73a960582",
+      "symbol": "USDT",
+      "amount": "1250",
+      "direction": "out",
+      "hoursAgo": 28
+    }
+  ]
+}

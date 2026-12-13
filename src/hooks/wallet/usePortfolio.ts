@@ -10,6 +10,11 @@ import {
   type WalletToken,
   erc20BalanceAbi,
 } from "@/lib/wallet/tokens";
+import {
+  getMockBalances,
+  hasMockBalances,
+  isWalletMockEnabled,
+} from "@/lib/wallet/mock-wallet";
 import { useManagedTokens } from "./useManagedTokens";
 import { useWalletSession } from "./useWalletSession";
 
@@ -32,6 +37,11 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 export async function fetchSimulatedCredits(address: string): Promise<SimulatedCredits> {
+  // Mock JSON en cliente: no depende de Supabase ni del API para pintar saldo.
+  if (isWalletMockEnabled()) {
+    return getMockBalances(address);
+  }
+
   try {
     const res = await fetch(
       `/api/wallet/credits?address=${encodeURIComponent(address)}`
@@ -197,10 +207,11 @@ export function usePortfolio() {
   const assets: PortfolioAsset[] = [];
 
   if (mode === "external" && native && externalNative) {
-    const balance = Number(formatUnits(externalNative.value, native.decimals));
+    const raw = externalNative.value + getSimulatedRaw(native, simulatedCredits);
+    const balance = Number(formatUnits(raw, native.decimals));
     assets.push({
       token: native,
-      rawBalance: externalNative.value,
+      rawBalance: raw,
       balance,
       usdPrice: bnbUsd,
       usdValue: balance * bnbUsd,
@@ -209,12 +220,11 @@ export function usePortfolio() {
   }
 
   if (mode === "local" && native && localData) {
-    const balance = Number(
-      formatUnits(localData.nativeBal, native.decimals)
-    );
+    const raw = localData.nativeBal + getSimulatedRaw(native, simulatedCredits);
+    const balance = Number(formatUnits(raw, native.decimals));
     assets.push({
       token: native,
-      rawBalance: localData.nativeBal,
+      rawBalance: raw,
       balance,
       usdPrice: bnbUsd,
       usdValue: balance * bnbUsd,
@@ -280,11 +290,11 @@ export function usePortfolio() {
         : false);
 
   const nativeRaw =
-    mode === "local" && localData
+    (mode === "local" && localData
       ? localData.nativeBal
       : mode === "external" && externalNative
         ? externalNative.value
-        : 0n;
+        : 0n) + (native ? getSimulatedRaw(native, simulatedCredits) : 0n);
 
   const needsBnbPrice = nativeRaw > 0n;
   const bnbPricePending = needsBnbPrice && (bnbLoading || (bnbFetching && !bnbMarket));
@@ -298,14 +308,18 @@ export function usePortfolio() {
     customMarketsLoading &&
     dexTokensWithBalance.some((token) => !customMarkets[token.id]);
 
+  const mockReady = hasMockBalances(simulatedCredits);
+
+  // Con mock JSON no bloqueamos la UI por el RPC on-chain.
   const isLoading =
     tokensLoading ||
-    balancesPending ||
-    creditsPending ||
-    bnbPricePending ||
-    customPricesPending;
+    (!mockReady &&
+      (balancesPending ||
+        creditsPending ||
+        bnbPricePending ||
+        customPricesPending));
 
-  const isError = mode === "local" ? localError : false;
+  const isError = mode === "local" ? localError && !mockReady : false;
 
   return { assets, totalUsd, isLoading, isError, isConnected, address, mode };
 }

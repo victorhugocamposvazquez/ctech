@@ -8,18 +8,32 @@ export interface StoredTx {
   symbol: string;
   amount: string;
   timestamp: number;
-  direction: "out";
+  direction: "in" | "out";
 }
 
 const KEY = "wallet_tx_history_v1";
 const MAX = 20;
+
+function belongsToWallet(tx: StoredTx, address: string): boolean {
+  const addr = address.toLowerCase();
+  return tx.from.toLowerCase() === addr || tx.to.toLowerCase() === addr;
+}
+
+function resolveDirection(tx: StoredTx, address: string): "in" | "out" {
+  if (tx.direction === "in" || tx.direction === "out") return tx.direction;
+  return tx.from.toLowerCase() === address.toLowerCase() ? "out" : "in";
+}
 
 export function loadTxHistory(address?: string): StoredTx[] {
   if (typeof window === "undefined" || !address) return [];
   try {
     const all = JSON.parse(localStorage.getItem(KEY) ?? "[]") as StoredTx[];
     return all
-      .filter((tx) => tx.from.toLowerCase() === address.toLowerCase())
+      .filter((tx) => belongsToWallet(tx, address))
+      .map((tx) => ({
+        ...tx,
+        direction: resolveDirection(tx, address),
+      }))
       .slice(0, MAX);
   } catch {
     return [];
